@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Monitor de Gastos</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <h1>💰 ControlFinc</h1>
+            <div class="user-info">
+                <span id="nomeUsuario"></span>
+                <button id="logoutBtn" class="btn btn-secondary">Logout</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Resumo -->
+        <section class="resumo-section">
+            <h2>Resumo do Mês</h2>
+            <div class="resumo-cards">
+                <div class="card card-info">
+                    <h3>Total Gasto</h3>
+                    <p class="valor" id="totalGasto">R$ 0,00</p>
+                </div>
+                <div class="card card-info">
+                    <h3>Orçamento</h3>
+                    <p class="valor" id="orçamentoCard">R$ 0,00</p>
+                </div>
+                <div class="card card-info">
+                    <h3>Disponível</h3>
+                    <p class="valor" id="disponivel">R$ 0,00</p>
+                </div>
+            </div>
+
+            <!-- Gráfico Simples de Categorias -->
+            <div class="grafico-container">
+                <h3>Gastos por Categoria</h3>
+                <div id="graficoBarras" class="grafico-barras"></div>
+            </div>
+        </section>
+
+        <!-- Adicionar Gasto -->
+        <section class="form-section">
+            <h2>Adicionar Gasto</h2>
+            <form id="gastoForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="descricao">Descrição:</label>
+                        <input 
+                            type="text" 
+                            id="descricao" 
+                            placeholder="Ex: Supermercado" 
+                            required
+                        >
+                    </div>
+                    <div class="form-group">
+                        <label for="valor">Valor:</label>
+                        <input 
+                            type="number" 
+                            id="valor" 
+                            placeholder="0.00" 
+                            step="0.01" 
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="categoria">Categoria:</label>
+                        <select id="categoria" required>
+                            <option value="">Selecione uma categoria</option>
+                            <option value="Alimentação">Alimentação</option>
+                            <option value="Transporte">Transporte</option>
+                            <option value="Saúde">Saúde</option>
+                            <option value="Educação">Educação</option>
+                            <option value="Lazer">Lazer</option>
+                            <option value="Utilidades">Utilidades</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="data">Data:</label>
+                        <input 
+                            type="date" 
+                            id="data" 
+                            required
+                        >
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Adicionar Gasto</button>
+                <span class="error-message" id="formError"></span>
+            </form>
+        </section>
+
+        <!-- IA Simples - Sugestões -->
+        <section class="ia-section">
+            <h2>🤖 Sugestões da IA</h2>
+            <div id="sugestoesIA" class="sugestoes-container">
+                <p class="placeholder">Adicione seus gastos para receber sugestões personalizadas.</p>
+            </div>
+        </section>
+
+        <!-- Lista de Gastos -->
+        <section class="gastos-section">
+            <h2>Gastos Recentes</h2>
+            <div class="controls">
+                <input 
+                    type="text" 
+                    id="filtroCategoria" 
+                    placeholder="Filtrar por categoria..." 
+                    class="filtro-input"
+                >
+                <button id="btnLimparFiltro" class="btn btn-secondary">Limpar Filtro</button>
+                <button id="btnLimparTodos" class="btn btn-danger">Limpar Todos</button>
+            </div>
+            <div id="gastosList" class="gastos-list">
+                <p class="placeholder">Nenhum gasto registrado.</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2026 Monitor de Gastos. Todos os direitos reservados.</p>
+    </footer>
+
+    <script src="script.js"></script>
+    <script>
+        // Estado da aplicação
+        let usuarioLogado = JSON.parse(localStorage.getItem('usuarioLogado'));
+        let gastos = JSON.parse(localStorage.getItem('gastos')) || [];
+
+        // Proteger página - redirecionar se não logado
+        if (!usuarioLogado) {
+            window.location.href = 'login.html';
+        }
+
+        // Inicializar página
+        function inicializar() {
+            document.getElementById('nomeUsuario').textContent = `Olá, ${usuarioLogado.nome}!`;
+            atualizarResumo();
+            renderizarGastos();
+            renderizarSugestoes();
+            definirDataHoje();
+        }
+
+        // Definir data de hoje no campo de data
+        function definirDataHoje() {
+            const hoje = new Date().toISOString().split('T')[0];
+            document.getElementById('data').value = hoje;
+        }
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            if (confirm('Tem certeza que deseja fazer logout?')) {
+                localStorage.removeItem('usuarioLogado');
+                window.location.href = 'login.html';
+            }
+        });
+
+        // Adicionar Gasto
+        document.getElementById('gastoForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            document.getElementById('formError').textContent = '';
+
+            const descricao = document.getElementById('descricao').value.trim();
+            const valor = parseFloat(document.getElementById('valor').value);
+            const categoria = document.getElementById('categoria').value;
+            const data = document.getElementById('data').value;
+
+            // Validações
+            if (!descricao) {
+                document.getElementById('formError').textContent = 'Descrição obrigatória';
+                return;
+            }
+            if (isNaN(valor) || valor <= 0) {
+                document.getElementById('formError').textContent = 'Valor deve ser maior que zero';
+                return;
+            }
+            if (!categoria) {
+                document.getElementById('formError').textContent = 'Selecione uma categoria';
+                return;
+            }
+
+            // Criar novo gasto
+            const novoGasto = {
+                id: Date.now(),
+                descricao: descricao,
+                valor: valor,
+                categoria: categoria,
+                data: data,
+                usuarioId: usuarioLogado.id
+            };
+
+            gastos.push(novoGasto);
+            localStorage.setItem('gastos', JSON.stringify(gastos));
+
+            // Limpar formulário
+            document.getElementById('gastoForm').reset();
+            definirDataHoje();
+
+            // Atualizar UI
+            atualizarResumo();
+            renderizarGastos();
+            renderizarSugestoes();
+        });
+
+        // Atualizar Resumo
+        function atualizarResumo() {
+            const gastosDoUsuario = gastos.filter(g => g.usuarioId === usuarioLogado.id);
+            const mesAtual = new Date().getMonth();
+            const anoAtual = new Date().getFullYear();
+
+            const gastosMesAtual = gastosDoUsuario.filter(g => {
+                const data = new Date(g.data);
+                return data.getMonth() === mesAtual && data.getFullYear() === anoAtual;
+            });
+
+            const totalGasto = gastosMesAtual.reduce((sum, g) => sum + g.valor, 0);
+
+            // Buscar orçamento do usuário
+            const usuarios = JSON.parse(localStorage.getItem('usuarios')) || [];
+            const usuario = usuarios.find(u => u.id === usuarioLogado.id);
+            const orcamento = usuario?.orcamento || 0;
+            const disponivel = orcamento - totalGasto;
+
+            // Atualizar cards
+            document.getElementById('totalGasto').textContent = formatarMoeda(totalGasto);
+            document.getElementById('orçamentoCard').textContent = formatarMoeda(orcamento);
+            document.getElementById('disponivel').textContent = formatarMoeda(Math.max(disponivel, 0));
+
+            // Renderizar gráfico
+            renderizarGrafico(gastosMesAtual);
+        }
+
+        // Renderizar Gráfico de Categorias
+        function renderizarGrafico(gastosDoMes) {
+            const categorias = {};
+
+            gastosDoMes.forEach(g => {
+                categorias[g.categoria] = (categorias[g.categoria] || 0) + g.valor;
+            });
+
+            const graficoContainer = document.getElementById('graficoBarras');
+            
+            if (Object.keys(categorias).length === 0) {
+                graficoContainer.innerHTML = '<p class="placeholder">Sem dados para exibir.</p>';
+                return;
+            }
+
+            const maxValor = Math.max(...Object.values(categorias));
+            let html = '<div class="barras">';
+
+            for (const [categoria, valor] of Object.entries(categorias)) {
+                const percentual = (valor / maxValor) * 100;
+                html += `
+                    <div class="barra-item">
+                        <div class="barra">
+                            <div class="barra-preenchida" style="width: ${percentual}%"></div>
+                        </div>
+                        <p class="label-barra">${categoria}: ${formatarMoeda(valor)}</p>
+                    </div>
+                `;
+            }
+
+            html += '</div>';
+            graficoContainer.innerHTML = html;
+        }
+
+        // Renderizar Sugestões da IA
+        function renderizarSugestoes() {
+            const gastosDoUsuario = gastos.filter(g => g.usuarioId === usuarioLogado.id);
+            const mesAtual = new Date().getMonth();
+            const anoAtual = new Date().getFullYear();
+
+            const gastosMesAtual = gastosDoUsuario.filter(g => {
+                const data = new Date(g.data);
+                return data.getMonth() === mesAtual && data.getFullYear() === anoAtual;
+            });
+
+            if (gastosMesAtual.length === 0) {
+                document.getElementById('sugestoesIA').innerHTML = '<p class="placeholder">Adicione seus gastos para receber sugestões personalizadas.</p>';
+                return;
+            }
+
+            const sugestoes = [];
+            const totalGasto = gastosMesAtual.reduce((sum, g) => sum + g.valor, 0);
+            const usuarios = JSON.parse(localStorage.getItem('usuarios')) || [];
+            const usuario = usuarios.find(u => u.id === usuarioLogado.id);
+            const orcamento = usuario?.orcamento || 0;
+
+            // Regra 1: Alimentação acima de 30%
+            const gastoAlimentacao = gastosMesAtual
+                .filter(g => g.categoria === 'Alimentação')
+                .reduce((sum, g) => sum + g.valor, 0);
+
+            if (totalGasto > 0 && (gastoAlimentacao / totalGasto) > 0.3) {
+                sugestoes.push({
+                    tipo: 'aviso',
+                    texto: `⚠️ Seus gastos com Alimentação representam ${((gastoAlimentacao/totalGasto)*100).toFixed(1)}% do total. Considere reduzir pedidos por delivery!`
+                });
+            }
+
+            // Regra 2: Ultrapassou orçamento
+            if (orcamento > 0 && totalGasto > orcamento) {
+                sugestoes.push({
+                    tipo: 'perigo',
+                    texto: `🚨 Você ultrapassou seu orçamento! Gasto: ${formatarMoeda(totalGasto)} | Orçamento: ${formatarMoeda(orcamento)}`
+                });
+            }
+
+            // Regra 3: Gastos elevados em Lazer
+            const gastoLazer = gastosMesAtual
+                .filter(g => g.categoria === 'Lazer')
+                .reduce((sum, g) => sum + g.valor, 0);
+
+            if (totalGasto > 0 && (gastoLazer / totalGasto) > 0.25) {
+                sugestoes.push({
+                    tipo: 'info',
+                    texto: `💡 Seus gastos com Lazer estão altos (R$ ${gastoLazer.toFixed(2)}). Considere planejar melhor esse orçamento.`
+                });
+            }
+
+            // Regra 4: Sugestão positiva
+            if (orcamento > 0 && totalGasto < (orcamento * 0.7)) {
+                sugestoes.push({
+                    tipo: 'sucesso',
+                    texto: `✅ Excelente! Você está gastando menos que o planejado. Mantenha esse ritmo!`
+                });
+            }
+
+            // Renderizar sugestões
+            if (sugestoes.length === 0) {
+                document.getElementById('sugestoesIA').innerHTML = '<p class="placeholder">Seus gastos estão dentro dos padrões esperados.</p>';
+            } else {
+                let html = '';
+                sugestoes.forEach(s => {
+                    html += `<div class="sugestao sugestao-${s.tipo}">${s.texto}</div>`;
+                });
+                document.getElementById('sugestoesIA').innerHTML = html;
+            }
+        }
+
+        // Renderizar Lista de Gastos
+        function renderizarGastos(filtro = '') {
+            const gastosDoUsuario = gastos.filter(g => g.usuarioId === usuarioLogado.id);
+            
+            let gastosFiltrados = gastosDoUsuario;
+            if (filtro) {
+                gastosFiltrados = gastosDoUsuario.filter(g =>
+                    g.categoria.toLowerCase().includes(filtro.toLowerCase())
+                );
+            }
+
+            // Ordenar por data decrescente
+            gastosFiltrados.sort((a, b) => new Date(b.data) - new Date(a.data));
+
+            const container = document.getElementById('gastosList');
+
+            if (gastosFiltrados.length === 0) {
+                container.innerHTML = '<p class="placeholder">Nenhum gasto registrado.</p>';
+                return;
+            }
+
+            let html = '<table class="tabela-gastos"><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th>Ação</th></tr></thead><tbody>';
+
+            gastosFiltrados.forEach(g => {
+                const data = new Date(g.data).toLocaleDateString('pt-BR');
+                html += `
+                    <tr>
+                        <td>${data}</td>
+                        <td>${g.descricao}</td>
+                        <td><span class="badge badge-${g.categoria.toLowerCase()}">${g.categoria}</span></td>
+                        <td>${formatarMoeda(g.valor)}</td>
+                        <td><button class="btn btn-small btn-danger" onclick="deletarGasto(${g.id})">Deletar</button></td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        // Deletar Gasto
+        function deletarGasto(id) {
+            if (confirm('Tem certeza que deseja deletar este gasto?')) {
+                gastos = gastos.filter(g => g.id !== id);
+                localStorage.setItem('gastos', JSON.stringify(gastos));
+                atualizarResumo();
+                renderizarGastos();
+                renderizarSugestoes();
+            }
+        }
+
+        // Filtrar Gastos
+        document.getElementById('filtroCategoria').addEventListener('input', function(e) {
+            renderizarGastos(e.target.value);
+        });
+
+        // Limpar Filtro
+        document.getElementById('btnLimparFiltro').addEventListener('click', function() {
+            document.getElementById('filtroCategoria').value = '';
+            renderizarGastos();
+        });
+
+        // Limpar Todos os Gastos
+        document.getElementById('btnLimparTodos').addEventListener('click', function() {
+            if (confirm('Tem certeza que deseja deletar TODOS os gastos? Essa ação não pode ser desfeita!')) {
+                gastos = gastos.filter(g => g.usuarioId !== usuarioLogado.id);
+                localStorage.setItem('gastos', JSON.stringify(gastos));
+                atualizarResumo();
+                renderizarGastos();
+                renderizarSugestoes();
+            }
+        });
+
+        // Auxiliar: Formatar Moeda
+        function formatarMoeda(valor) {
+            return new Intl.NumberFormat('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            }).format(valor);
+        }
+
+        // Inicializar ao carregar
+        inicializar();
+    </script>
+</body>
+</html>

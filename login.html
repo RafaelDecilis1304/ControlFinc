@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Monitor de Gastos</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-box">
+            <h1>Monitor de Gastos</h1>
+            <h2>Login</h2>
+            
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="loginEmail">Email:</label>
+                    <input 
+                        type="email" 
+                        id="loginEmail" 
+                        name="email" 
+                        placeholder="seu@email.com" 
+                        required
+                    >
+                    <span class="error-message" id="emailError"></span>
+                </div>
+
+                <div class="form-group">
+                    <label for="loginPassword">Senha:</label>
+                    <input 
+                        type="password" 
+                        id="loginPassword" 
+                        name="password" 
+                        placeholder="Mínimo 6 caracteres" 
+                        required
+                    >
+                    <span class="error-message" id="passwordError"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Entrar</button>
+                <span class="error-message" id="generalError"></span>
+            </form>
+
+            <p class="auth-link">
+                Não tem uma conta? <a href="cadastro.html">Cadastre-se aqui</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Lógica de Login
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            
+            // Limpar erros
+            document.getElementById('emailError').textContent = '';
+            document.getElementById('passwordError').textContent = '';
+            document.getElementById('generalError').textContent = '';
+            
+            // Validações
+            let hasError = false;
+            
+            if (!email.includes('@')) {
+                document.getElementById('emailError').textContent = 'Email inválido (deve conter @)';
+                hasError = true;
+            }
+            
+            if (password.length < 6) {
+                document.getElementById('passwordError').textContent = 'Senha deve ter mínimo 6 caracteres';
+                hasError = true;
+            }
+            
+            if (hasError) return;
+            
+            // Buscar usuário no localStorage
+            const usuarios = JSON.parse(localStorage.getItem('usuarios')) || [];
+            const usuario = usuarios.find(u => u.email === email);
+            
+            if (!usuario) {
+                document.getElementById('generalError').textContent = 'Usuário não encontrado';
+                return;
+            }
+            
+            // Verificar senha (hash simples com btoa)
+            if (btoa(password) !== usuario.senha) {
+                document.getElementById('generalError').textContent = 'Senha incorreta';
+                return;
+            }
+            
+            // Login bem-sucedido
+            localStorage.setItem('usuarioLogado', JSON.stringify({
+                id: usuario.id,
+                nome: usuario.nome,
+                email: usuario.email
+            }));
+            
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dados de Teste - Monitor de Gastos</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            max-width: 600px;
+            text-align: center;
+        }
+        h1 {
+            color: #3498db;
+            margin-bottom: 20px;
+        }
+        p {
+            color: #555;
+            margin: 15px 0;
+            line-height: 1.6;
+        }
+        .info-box {
+            background: #f0f4f8;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #3498db;
+            text-align: left;
+        }
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 30px 0;
+        }
+        @media (max-width: 480px) {
+            .button-group {
+                grid-template-columns: 1fr;
+            }
+        }
+        button {
+            padding: 15px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background: #7f8c8d;
+            transform: translateY(-2px);
+        }
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #c0392b;
+            transform: translateY(-2px);
+        }
+        .success-message {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+        }
+        .usuario-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            text-align: left;
+        }
+        .usuario-info p {
+            margin: 8px 0;
+            color: #1976d2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Gerador de Dados de Teste</h1>
+        <p>Este utilitário permite carregar dados de teste no aplicativo Monitor de Gastos.</p>
+
+        <div class="info-box">
+            <p><strong>Dados Pré-Carregados:</strong></p>
+            <p>Um usuário de teste com vários gastos nas mais variadas categorias para você testar todas as funcionalidades.</p>
+        </div>
+
+        <div class="usuario-info">
+            <p><strong>📧 Email de Teste:</strong> <code>teste@email.com</code></p>
+            <p><strong>🔐 Senha de Teste:</strong> <code>senha123</code></p>
+            <p><strong>💰 Orçamento:</strong> <code>R$ 3000.00</code></p>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-primary" onclick="carregarDadosTeste()">✅ Carregar Dados</button>
+            <button class="btn-secondary" onclick="irParaLogin()">🚀 Ir para Login</button>
+            <button class="btn-danger" onclick="limparDados()">🗑️ Limpar Dados</button>
+            <button class="btn-secondary" onclick="window.history.back()">⬅️ Voltar</button>
+        </div>
+
+        <div class="success-message" id="successMessage">
+            ✅ Dados de teste carregados com sucesso! Redirecionando...
+        </div>
+        <div class="error-message" id="errorMessage">
+            ❌ Ocorreu um erro ao carregar os dados.
+        </div>
+
+        <div class="info-box" style="background: #fff3cd; border-left-color: #ffc107; margin-top: 30px;">
+            <p><strong>⚠️ Aviso:</strong></p>
+            <p>Os dados de teste serão salvos no localStorage do navegador. Você pode limpá-los a qualquer momento clicando em "Limpar Dados".</p>
+        </div>
+    </div>
+
+    <script>
+        function carregarDadosTeste() {
+            try {
+                // Limpar dados existentes
+                localStorage.removeItem('usuarios');
+                localStorage.removeItem('gastos');
+                localStorage.removeItem('usuarioLogado');
+
+                // Criar usuário de teste
+                const usuarioTeste = {
+                    id: 1000,
+                    nome: 'Usuário Teste',
+                    email: 'teste@email.com',
+                    senha: btoa('senha123'), // Hash de 'senha123'
+                    orcamento: 3000,
+                    dataCadastro: new Date().toLocaleDateString('pt-BR')
+                };
+
+                const usuarios = [usuarioTeste];
+                localStorage.setItem('usuarios', JSON.stringify(usuarios));
+
+                // Criar gastos de teste variados
+                const hoje = new Date();
+                const mesAtual = hoje.getMonth();
+                const anoAtual = hoje.getFullYear();
+
+                const gastosTeste = [
+                    {
+                        id: 2001,
+                        descricao: 'Supermercado',
+                        valor: 250.50,
+                        categoria: 'Alimentação',
+                        data: new Date(anoAtual, mesAtual, 5).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    },
+                    {
+                        id: 2002,
+                        descricao: 'Delivery Pizza',
+                        valor: 85.00,
+                        categoria: 'Alimentação',
+                        data: new Date(anoAtual, mesAtual, 8).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    },
+                    {
+                        id: 2003,
+                        descricao: 'Restaurante Jantard',
+                        valor: 150.00,
+                        categoria: 'Alimentação',
+                        data: new Date(anoAtual, mesAtual, 12).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    },
+                    {
+                        id: 2004,
+                        descricao: 'Uber',
+                        valor: 45.00,
+                        categoria: 'Transporte',
+                        data: new Date(anoAtual, mesAtual, 6).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    },
+                    {
+                        id: 2005,
+                        descricao: 'Combustível',
+                        valor: 200.00,
+                        categoria: 'Transporte',
+                        data: new Date(anoAtual, mesAtual, 10).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    },
+                    {
+                        id: 2006,
+                        descricao: 'Farmácia',
+                        valor: 120.00,
+                        categoria: 'Saúde',
+                        data: new Date(anoAtual, mesAtual, 7).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    },
+                    {
+                        id: 2007,
+                        descricao: 'Consulta Médica',
+                        valor: 300.00,
+                        categoria: 'Saúde',
+                        data: new Date(anoAtual, mesAtual, 15).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    },
+                    {
+                        id: 2008,
+                        descricao: 'Cinema',
+                        valor: 60.00,
+                        categoria: 'Lazer',
+                        data: new Date(anoAtual, mesAtual, 9).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    },
+                    {
+                        id: 2009,
+                        descricao: 'Compra Roupa',
+                        valor: 200.00,
+                        categoria: 'Lazer',
+                        data: new Date(anoAtual, mesAtual, 14).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    },
+                    {
+                        id: 2010,
+                        descricao: 'Curso Online',
+                        valor: 150.00,
+                        categoria: 'Educação',
+                        data: new Date(anoAtual, mesAtual, 3).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    },
+                    {
+                        id: 2011,
+                        descricao: 'Conta Água',
+                        valor: 120.00,
+                        categoria: 'Utilidades',
+                        data: new Date(anoAtual, mesAtual, 1).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    },
+                    {
+                        id: 2012,
+                        descricao: 'Conta Energia',
+                        valor: 280.00,
+                        categoria: 'Utilidades',
+                        data: new Date(anoAtual, mesAtual, 1).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    },
+                    {
+                        id: 2013,
+                        descricao: 'Internet',
+                        valor: 100.00,
+                        categoria: 'Utilidades',
+                        data: new Date(anoAtual, mesAtual, 2).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    },
+                    {
+                        id: 2014,
+                        descricao: 'Livro',
+                        valor: 65.00,
+                        categoria: 'Outros',
+                        data: new Date(anoAtual, mesAtual, 11).toISOString().split('T')[0],
+                        usuarioId: 1000
+                    }
+                ];
+
+                localStorage.setItem('gastos', JSON.stringify(gastosTeste));
+
+                // Mostrar mensagem de sucesso
+                document.getElementById('successMessage').style.display = 'block';
+                document.getElementById('errorMessage').style.display = 'none';
+
+                // Redirecionar após 2 segundos
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 2000);
+
+            } catch (erro) {
+                console.error('Erro ao carregar dados:', erro);
+                document.getElementById('errorMessage').style.display = 'block';
+                document.getElementById('successMessage').style.display = 'none';
+            }
+        }
+
+        function limparDados() {
+            if (confirm('Tem certeza que deseja limpar TODOS os dados? Essa ação não pode ser desfeita!')) {
+                try {
+                    localStorage.removeItem('usuarios');
+                    localStorage.removeItem('gastos');
+                    localStorage.removeItem('usuarioLogado');
+                    
+                    document.getElementById('successMessage').textContent = '✅ Dados limpos com sucesso!';
+                    document.getElementById('successMessage').style.display = 'block';
+                    
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 1500);
+                } catch (erro) {
+                    document.getElementById('errorMessage').style.display = 'block';
+                }
+            }
+        }
+
+        function irParaLogin() {
+            window.location.href = 'login.html';
+        }
+    </script>
+</body>
+</html>

@@ -88,7 +88,7 @@ O engine de IA (`ia_engine.py`) analisa seus padrões de gastos e fornece sugest
 
 ## 💾 Armazenamento de Dados
 
-Os dados são salvos em arquivos **JSON** na pasta `dados/`:
+Os dados são salvos em arquivos **JSON** na pasta `dados/` por padrão:
 - `usuarios.json`: Lista de usuários cadastrados
 - `gastos.json`: Todos os gastos registrados
 
@@ -97,6 +97,41 @@ Os dados são salvos em arquivos **JSON** na pasta `dados/`:
 - ✅ Fácil de exportar e fazer backup
 - ✅ Portável entre máquinas
 - ✅ Seguro (dados locais)
+
+### 🔌 Conectando com MySQL Workbench
+
+Agora o projeto também pode usar MySQL como backend.
+
+1. Instale o MySQL Server no seu Windows.
+2. Crie um banco de dados chamado `controlfinc` ou defina outro valor em `.env`.
+3. Crie um arquivo `.env` com estas variáveis:
+
+```env
+DB_TYPE=mysql
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3306
+MYSQL_USER=root
+MYSQL_PASSWORD=senha_do_mysql
+MYSQL_DATABASE=controlfinc
+```
+
+4. Instale as dependências:
+
+```bash
+pip install -r requirements.txt
+```
+
+5. Execute o aplicativo:
+
+```bash
+python app.py
+```
+
+6. No MySQL Workbench, conecte-se ao servidor MySQL e abra o banco de dados `controlfinc`.
+
+> O projeto cria as tabelas `usuarios` e `gastos` automaticamente ao iniciar.
+
+Se quiser continuar usando o backend JSON local, deixe `DB_TYPE=json` ou remova o `.env`.
 
 ## 🔒 Segurança
 

@@ -1,3 +1,9 @@
+<!--
+    Arquivo: index.html
+    Descrição: Dashboard principal do aplicativo ControlFinc. Interface cliente que mostra resumo
+    de gastos, formulário para adicionar gastos, lista de gastos e sugestões simples de IA.
+    NOTA: este arquivo contém lógica de front-end que usa localStorage para dados de exemplo.
+-->
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -49,6 +55,7 @@
         <section class="form-section">
             <h2>Adicionar Gasto</h2>
             <form id="gastoForm">
+                <input type="hidden" id="editId" value="">
                 <div class="form-row">
                     <div class="form-group">
                         <label for="descricao">Descrição:</label>
@@ -95,7 +102,8 @@
                     </div>
                 </div>
 
-                <button type="submit" class="btn btn-primary">Adicionar Gasto</button>
+                <button type="submit" id="submitGastoBtn" class="btn btn-primary">Adicionar Gasto</button>
+                <button type="button" id="cancelEditBtn" class="btn btn-secondary" style="display:none; margin-left:8px;">Cancelar</button>
                 <span class="error-message" id="formError"></span>
             </form>
         </section>
@@ -143,7 +151,7 @@
             window.location.href = 'login.html';
         }
 
-        // Inicializar página
+        // Inicializar página: configura o UI com nome do usuário, resumo, lista e sugestões
         function inicializar() {
             document.getElementById('nomeUsuario').textContent = `Olá, ${usuarioLogado.nome}!`;
             atualizarResumo();
@@ -152,13 +160,13 @@
             definirDataHoje();
         }
 
-        // Definir data de hoje no campo de data
+        // Define a data atual no campo de data do formulário
         function definirDataHoje() {
             const hoje = new Date().toISOString().split('T')[0];
             document.getElementById('data').value = hoje;
         }
 
-        // Logout
+        // Handler de logout: remove sessão local e redireciona para o login
         document.getElementById('logoutBtn').addEventListener('click', function() {
             if (confirm('Tem certeza que deseja fazer logout?')) {
                 localStorage.removeItem('usuarioLogado');
@@ -166,7 +174,7 @@
             }
         });
 
-        // Adicionar Gasto
+        // Handler do formulário: adiciona um novo gasto ou salva alterações quando em modo de edição
         document.getElementById('gastoForm').addEventListener('submit', function(e) {
             e.preventDefault();
             document.getElementById('formError').textContent = '';
@@ -175,8 +183,9 @@
             const valor = parseFloat(document.getElementById('valor').value);
             const categoria = document.getElementById('categoria').value;
             const data = document.getElementById('data').value;
+            const editId = document.getElementById('editId').value;
 
-            // Validações
+            // Validações de entrada (simples) antes de persistir
             if (!descricao) {
                 document.getElementById('formError').textContent = 'Descrição obrigatória';
                 return;
@@ -190,30 +199,50 @@
                 return;
             }
 
-            // Criar novo gasto
-            const novoGasto = {
-                id: Date.now(),
-                descricao: descricao,
-                valor: valor,
-                categoria: categoria,
-                data: data,
-                usuarioId: usuarioLogado.id
-            };
+            if (editId) {
+                // Modo edição: localiza o índice do gasto e atualiza os campos
+                const idx = gastos.findIndex(g => String(g.id) === String(editId));
+                if (idx === -1) {
+                    alert('Gasto não encontrado para edição');
+                    return;
+                }
 
-            gastos.push(novoGasto);
-            localStorage.setItem('gastos', JSON.stringify(gastos));
+                gastos[idx].descricao = descricao;
+                gastos[idx].valor = valor;
+                gastos[idx].categoria = categoria;
+                gastos[idx].data = data;
 
-            // Limpar formulário
-            document.getElementById('gastoForm').reset();
-            definirDataHoje();
+                localStorage.setItem('gastos', JSON.stringify(gastos));
 
-            // Atualizar UI
+                // Após salvar atualização, limpa o estado de edição do formulário
+                cancelarEdicao();
+
+            } else {
+                // Criar novo gasto
+                const novoGasto = {
+                    id: Date.now(),
+                    descricao: descricao,
+                    valor: valor,
+                    categoria: categoria,
+                    data: data,
+                    usuarioId: usuarioLogado.id
+                };
+
+                gastos.push(novoGasto);
+                localStorage.setItem('gastos', JSON.stringify(gastos));
+
+                // Limpar formulário padrão
+                document.getElementById('gastoForm').reset();
+                definirDataHoje();
+            }
+
+            // Atualiza a interface após adicionar/editar: resumo, lista e sugestões
             atualizarResumo();
             renderizarGastos();
             renderizarSugestoes();
         });
 
-        // Atualizar Resumo
+        // Calcula e atualiza os cards de resumo (total, orçamento, disponível)
         function atualizarResumo() {
             const gastosDoUsuario = gastos.filter(g => g.usuarioId === usuarioLogado.id);
             const mesAtual = new Date().getMonth();
@@ -226,7 +255,7 @@
 
             const totalGasto = gastosMesAtual.reduce((sum, g) => sum + g.valor, 0);
 
-            // Buscar orçamento do usuário
+            // Busca informações do usuário armazenadas localmente para obter o orçamento
             const usuarios = JSON.parse(localStorage.getItem('usuarios')) || [];
             const usuario = usuarios.find(u => u.id === usuarioLogado.id);
             const orcamento = usuario?.orcamento || 0;
@@ -237,11 +266,11 @@
             document.getElementById('orçamentoCard').textContent = formatarMoeda(orcamento);
             document.getElementById('disponivel').textContent = formatarMoeda(Math.max(disponivel, 0));
 
-            // Renderizar gráfico
+            // Chama renderização do gráfico de categorias com os gastos do mês
             renderizarGrafico(gastosMesAtual);
         }
 
-        // Renderizar Gráfico de Categorias
+        // Renderiza um gráfico simples em barras mostrando gastos por categoria
         function renderizarGrafico(gastosDoMes) {
             const categorias = {};
 
@@ -275,7 +304,7 @@
             graficoContainer.innerHTML = html;
         }
 
-        // Renderizar Sugestões da IA
+        // Gera e renderiza sugestões simples baseadas em regras (IA simulada)
         function renderizarSugestoes() {
             const gastosDoUsuario = gastos.filter(g => g.usuarioId === usuarioLogado.id);
             const mesAtual = new Date().getMonth();
@@ -337,7 +366,7 @@
                 });
             }
 
-            // Renderizar sugestões
+            // Renderiza mensagens de sugestão ou placeholder quando não há sugestões
             if (sugestoes.length === 0) {
                 document.getElementById('sugestoesIA').innerHTML = '<p class="placeholder">Seus gastos estão dentro dos padrões esperados.</p>';
             } else {
@@ -349,7 +378,7 @@
             }
         }
 
-        // Renderizar Lista de Gastos
+        // Renderiza a tabela de gastos filtrada/ordenada para o usuário
         function renderizarGastos(filtro = '') {
             const gastosDoUsuario = gastos.filter(g => g.usuarioId === usuarioLogado.id);
             
@@ -365,6 +394,7 @@
 
             const container = document.getElementById('gastosList');
 
+            // Se não houver gastos, exibe placeholder
             if (gastosFiltrados.length === 0) {
                 container.innerHTML = '<p class="placeholder">Nenhum gasto registrado.</p>';
                 return;
@@ -380,7 +410,10 @@
                         <td>${g.descricao}</td>
                         <td><span class="badge badge-${g.categoria.toLowerCase()}">${g.categoria}</span></td>
                         <td>${formatarMoeda(g.valor)}</td>
-                        <td><button class="btn btn-small btn-danger" onclick="deletarGasto(${g.id})">Deletar</button></td>
+                        <td>
+                            <button class="btn btn-small btn-primary" onclick="editarGasto(${g.id})">Alterar</button>
+                            <button class="btn btn-small btn-danger" onclick="deletarGasto(${g.id})">Deletar</button>
+                        </td>
                     </tr>
                 `;
             });
@@ -389,7 +422,7 @@
             container.innerHTML = html;
         }
 
-        // Deletar Gasto
+        // Remove um gasto do storage após confirmação do usuário
         function deletarGasto(id) {
             if (confirm('Tem certeza que deseja deletar este gasto?')) {
                 gastos = gastos.filter(g => g.id !== id);
@@ -398,6 +431,39 @@
                 renderizarGastos();
                 renderizarSugestoes();
             }
+        }
+
+        // Inicia o modo de edição: preenche o formulário com os dados do gasto selecionado
+        function editarGasto(id) {
+            const gasto = gastos.find(g => g.id === id);
+            if (!gasto) return alert('Gasto não encontrado');
+
+            document.getElementById('descricao').value = gasto.descricao;
+            document.getElementById('valor').value = gasto.valor;
+            document.getElementById('categoria').value = gasto.categoria;
+            document.getElementById('data').value = gasto.data;
+            document.getElementById('editId').value = gasto.id;
+
+            // Atualiza texto do botão para indicar que o formulário está em modo edição
+            document.getElementById('submitGastoBtn').textContent = 'Salvar Alteração';
+            document.getElementById('cancelEditBtn').style.display = 'inline-block';
+
+            // Scroll para o formulário
+            document.getElementById('descricao').scrollIntoView({behavior: 'smooth'});
+        }
+
+        // Cancela o modo edição e restaura o formulário para adicionar novo gasto
+        document.getElementById('cancelEditBtn').addEventListener('click', function() {
+            cancelarEdicao();
+        });
+
+        function cancelarEdicao() {
+            document.getElementById('gastoForm').reset();
+            definirDataHoje();
+            document.getElementById('editId').value = '';
+            document.getElementById('submitGastoBtn').textContent = 'Adicionar Gasto';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+            document.getElementById('formError').textContent = '';
         }
 
         // Filtrar Gastos
